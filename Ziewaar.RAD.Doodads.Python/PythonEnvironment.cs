@@ -1,4 +1,4 @@
-﻿using Ejije.Logging;
+﻿using TtLog;
 using Ziewaar.RAD.Doodads.CoreLibrary.Documentation;
 
 namespace Ziewaar.RAD.Doodads.Python;
