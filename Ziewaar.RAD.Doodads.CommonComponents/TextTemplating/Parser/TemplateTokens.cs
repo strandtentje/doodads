@@ -36,7 +36,7 @@ public static class TemplateTokens
     public static string TrimTemplateTokens(this string inputString) =>
         inputString.Trim(
             CALL_OUT_OR_CONTEXT, CONTEXT, CALL_OUT, ARGUMENT_SOURCE,
-            NO_FILTER, HTML_FILTER, URL_FILTER, SNAKECASE_FILTER, URL_DATA_FILTER, ATTRIBUTE_FILTER, JS_FILTER);
+            NO_FILTER, HTML_FILTER, URL_FILTER, SNAKECASE_FILTER, LCASE_FILTER, UCASE_FILTER, URL_DATA_FILTER, ATTRIBUTE_FILTER, JS_FILTER);
     public const char
         CALL_OUT_OR_CONTEXT = '?',
         CONTEXT = '<',
@@ -46,6 +46,8 @@ public static class TemplateTokens
         HTML_FILTER = '&',
         URL_FILTER = '%',
         SNAKECASE_FILTER = '‰',
+        LCASE_FILTER = '♭',
+        UCASE_FILTER = '♯',
         URL_DATA_FILTER = '~',
         ATTRIBUTE_FILTER = '=',
         JS_FILTER = ';';
@@ -67,22 +69,28 @@ public static class TemplateTokens
                     sourceToken = TemplateCommandType.ConstantSource;
                     break;
                 case '&':
-                    filterToken = TemplateCommandType.HtmlFilter;
+                    filterToken |= TemplateCommandType.HtmlFilter;
                     break;
                 case '%':
-                    filterToken = TemplateCommandType.UrlFilter;
+                    filterToken |= TemplateCommandType.UrlFilter;
                     break;
                 case SNAKECASE_FILTER:
-                    filterToken = TemplateCommandType.SnakeCaseFilter;
+                    filterToken |= TemplateCommandType.SnakeCaseFilter;
+                    break;
+                case LCASE_FILTER:
+                    filterToken |= TemplateCommandType.LowerCaseFilter;
+                    break;
+                case UCASE_FILTER:
+                    filterToken |= TemplateCommandType.UpperCaseFilter;
                     break;
                 case '~':
-                    filterToken = TemplateCommandType.UrlDataFilter;
+                    filterToken |= TemplateCommandType.UrlDataFilter;
                     break;
                 case '=':
-                    filterToken = TemplateCommandType.AttributeFilter;
+                    filterToken |= TemplateCommandType.AttributeFilter;
                     break;
                 case ';':
-                    filterToken = TemplateCommandType.JsFilter;
+                    filterToken |= TemplateCommandType.JsFilter;
                     break;
                 default:
                     break;

@@ -23,21 +23,23 @@ public class EndsWith : IService
         if ((constants, IgnoreCaseConstant).IsRereadRequired(out bool ci))
             this.IsCaseInsensitive = ci;
 
-        string startsWith;
+        string substring;
 
-        if (constants.PrimaryConstant?.ToString() is { } constantStartsWith &&
-            !string.IsNullOrWhiteSpace(constantStartsWith))
-            startsWith = constantStartsWith;
+        if (constants.PrimaryConstant?.ToString() is { } constantSubstring &&
+            !string.IsNullOrWhiteSpace(constantSubstring))
+            substring = constantSubstring;
         else
         {
             var tsi = new TextSinkingInteraction(interaction);
             Expression?.Invoke(this, tsi);
-            startsWith = tsi.ReadAllText();
+            substring = tsi.ReadAllText();
         }
 
-        if (interaction.Register.ToString().EndsWith(startsWith,
+        var regString = interaction.Register.ToString();
+
+        if (regString.EndsWith(substring,
                 IsCaseInsensitive ? StringComparison.InvariantCultureIgnoreCase : StringComparison.InvariantCulture))
-            OnThen?.Invoke(this, interaction);
+            OnThen?.Invoke(this, interaction.AppendRegister(regString.Substring(0, regString.Length - substring.Length)));
         else
             OnElse?.Invoke(this, interaction);
     }
