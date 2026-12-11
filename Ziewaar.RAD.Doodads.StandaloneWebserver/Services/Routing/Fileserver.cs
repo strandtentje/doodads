@@ -125,6 +125,7 @@ public class Fileserver : IService
                     bsi.Bypass();
                 
                 resp.SinkTrueContentType = MimeMapping.GetMimeType(fileInfo.FullName);
+                resp.SetCacheControl("public, max-age=30");
                 
                 if (!fileCache.TryGetValue(fileInfo.FullName, out var data) &&
                     cacheBytes < 1024 * 1024 * 256)

@@ -53,6 +53,8 @@ public class ProgramFileLoader : IDisposable
                     ignoreCase: true, out var snp)
                     ? snp
                     : ShorthandNamePolicy.Rejected);
+        
+        
 
         while (seenTerminator && ProgramDefinition.TryCreate(ref text, out ProgramDefinition newDefinition))
         {

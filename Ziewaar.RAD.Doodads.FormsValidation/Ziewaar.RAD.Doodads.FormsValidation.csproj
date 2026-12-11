@@ -13,12 +13,12 @@
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="ChsBuffer.SkiaSharp.Static.linux-x64" Version="4.159.0.1" />
       <PackageReference Include="EmailValidation" Version="1.4.0" />
       <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
       <PackageReference Include="HttpMultipartParser" Version="10.0.1" />
       <PackageReference Include="Isopoh.Cryptography.Argon2" Version="2.0.0" />
-      <PackageReference Include="SkiaSharp" Version="4.154.0" />
-      <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.154.0" />
+      <PackageReference Include="SkiaSharp" Version="4.159.0" />
     </ItemGroup>
 
     <ItemGroup>
