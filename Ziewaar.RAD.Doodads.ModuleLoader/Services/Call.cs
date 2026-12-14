@@ -140,6 +140,8 @@ public class Call : IService, IDisposable
         EnterDefinition(interaction, constants, requestedFileComponent.Trim(), requestedDefComponent.Trim());
     }
 
+    private static readonly Log EntryPointBreaks = Log.Fail("Entry point for {file} and {definition} was empty.");
+    
     private void EnterDefinition(IInteraction interaction, StampedMap constants, string file, string definition)
     {
         if (Destroyer)
@@ -168,9 +170,14 @@ public class Call : IService, IDisposable
         }
         else
         {
-            if (file.Contains("mqtt") && string.IsNullOrWhiteSpace(definition))
-                Debug.WriteLine("shitty poop");
-            entryPoint.Run(this, ci);
+            try
+            {
+                entryPoint.Run(this, ci);
+            }
+            catch (ServiceBuilderEmptyException ex)
+            {
+                Log.Post(EntryPointBreaks, file, definition);
+            }
         }
     }
 
