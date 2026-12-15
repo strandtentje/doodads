@@ -196,6 +196,8 @@ public class DefinedServiceWrapper : IAmbiguousServiceWrapper, IProfilable<IInte
 #if !DEBUG || true
         catch (Exception ex)
         {
+            if (ex.Message.Contains("enumeration"))
+                throw;
             Log.Post(InstanceFatal, this.TypeName, ex);
             Instance!.HandleFatal(new CommonInteraction(data, ex.ToString()), ex);
         }

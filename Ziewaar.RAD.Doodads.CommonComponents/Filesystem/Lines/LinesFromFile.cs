@@ -10,24 +10,27 @@ public class LinesFromFile : IteratingService
 {
     [EventOccasion("When the file was empty or didn't exist")]
     public override event CallForInteraction? OnElse;
+
     public event CallForInteraction? FileChanged;
     protected override bool RunElse => false;
+
     IEnumerable<string> GetLinesFromFile(string fileName)
     {
         using var reader = new StreamReader(fileName);
         while (!reader.EndOfStream)
             yield return reader.ReadLine();
     }
+
     protected override IEnumerable<IInteraction> GetItems(StampedMap constants, IInteraction repeater)
     {
         RepeatInteraction ri = (RepeatInteraction)repeater;
         if (repeater.Register.ToString() is not string candidateFilename)
             throw new Exception("Path expected in register");
         else if (new FileInfo(candidateFilename) is not { } info
-            || !info.Exists
-            || GetLinesFromFile(info.FullName).ToArray() is not { } linesInput
-            || linesInput.Length == 0
-            || string.IsNullOrWhiteSpace(linesInput[0]))
+                 || !info.Exists
+                 || GetLinesFromFile(info.FullName).ToArray() is not { } linesInput
+                 || linesInput.Length == 0
+                 || string.IsNullOrWhiteSpace(linesInput[0]))
         {
             List<string> prependLines = new List<string>();
             List<string> appendLines = new List<string>();
@@ -37,17 +40,17 @@ public class LinesFromFile : IteratingService
             {
                 ri.IsRunning = false;
                 fli.LineNumber++;
-                OnElse?.Invoke(this, repeater);
+                OnElse?.Invoke(this, fli);
                 if (fli.LineBefore is string lb)
                     prependLines.Insert(0, lb);
                 if (fli.LineAfter is string la)
                     appendLines.Add(la);
                 fli.LineBefore = fli.LineAfter = null;
             }
+
             if (prependLines.Any() || appendLines.Any())
             {
-                File.WriteAllLines(candidateFilename, [.. prependLines]);
-                File.WriteAllLines(candidateFilename, [.. appendLines]);
+                File.WriteAllLines(candidateFilename, [.. prependLines, .. appendLines]);
                 FileChanged?.Invoke(this, repeater);
             }
         }
@@ -72,14 +75,17 @@ public class LinesFromFile : IteratingService
                             linesOutput.Add(fli.LineBefore);
                             fli.LineBefore = null;
                         }
+
                         if (!fli.SkipLine)
                         {
                             linesOutput.Add(fli.ChangedLine ?? linesInput[i]);
                             fli.ChangedLine = null;
-                        } else
+                        }
+                        else
                         {
                             fli.SkipLine = false;
                         }
+
                         if (fli.LineAfter != null)
                         {
                             linesOutput.Add(fli.LineAfter);
