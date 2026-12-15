@@ -156,11 +156,19 @@ public class FastUploadForm : BasicService, IPlaceholderResolver, IProgressGraph
         var actionUrlParts = actionUrl.Split('#', 2, (StringSplitOptions)3);
 
         IEnumerable<string> receivedFiles = Enumerable.Empty<string>();
-        var routingResult =
-            StringComparer.Ordinal.Equals(actionUrlParts.ElementAtOrDefault(0) ?? "", head.RouteString)
-                ? Router.Route(new UploadFormHttpLifecycle(head, currentCookie, request, response, sink, bsi, actionUrl),
-                    out receivedFiles)
-                : UploadRoutingState.MakeBox;
+        UploadRoutingState routingResult;
+        var definedRouteString = actionUrlParts.ElementAtOrDefault(0) ?? "";
+        var decodedRouteString = HttpUtility.UrlDecode(head.RouteString);
+        if (StringComparer.Ordinal.Equals(definedRouteString, decodedRouteString))
+        {
+            routingResult = Router.Route(
+                new UploadFormHttpLifecycle(head, currentCookie, request, response, sink, bsi, actionUrl),
+                out receivedFiles);
+        }
+        else
+        {
+            routingResult = UploadRoutingState.MakeBox;
+        }
 
         if (routingResult.HasFlag(UploadRoutingState.MakeBox))
         {

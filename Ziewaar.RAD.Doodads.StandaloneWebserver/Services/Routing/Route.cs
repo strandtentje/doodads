@@ -1,4 +1,5 @@
 namespace Ziewaar.RAD.Doodads.StandaloneWebserver.Services.Routing;
+
 [Category("Http & Routing")]
 [Title("Match (parent) route")]
 [Description("""
@@ -8,20 +9,20 @@ namespace Ziewaar.RAD.Doodads.StandaloneWebserver.Services.Routing;
              or absolutely regardless of what routing happened before.
              Can take route parameters. 
              Methods may be specified, in place of a method ANY can be specified to allow any method
-             
+
              ```Route("/about")```
              ```Route("/about"):Route("GET mission")```
              ```Route("/"):Route("ANY about/mission")```
              will match `/about` and `/about/mission`
-             
+
              ```Route("/product/{#id#}/{$color$}")```
              Will match `/product/123/blue` and stick `123` into memory at `id`, and `blue` into memory at `color`
              Will not match `/product/blue/123` because {##} means parsable decimal with . and {$$} means text.
              As such, `/product/123/123` will match.
-             
+
              ```Route("POST /purchase")```
              Will only match POST requests on `/purchase` and its subdirs
-             
+
              ```ExactRoute("POST /purchase")```
              Will only match POST requests on `/purchase` and no subdirs.
              """)]
@@ -30,16 +31,23 @@ public class Route : IService
 {
     [PrimarySetting("Routing template as specified in the description above")]
     private readonly UpdatingPrimaryValue RouteTemplateConst = new();
+
     [EventOccasion("When the route matched")]
     public event CallForInteraction? OnThen;
+
     [EventOccasion("When the route did not match")]
     public event CallForInteraction? OnElse;
-    [EventOccasion("When the route template was wrong, or a relative Route was defined before an absolute Route was defined.")]
+
+    [EventOccasion(
+        "When the route template was wrong, or a relative Route was defined before an absolute Route was defined.")]
     public event CallForInteraction? OnException;
-    private readonly List<IRouteComponent> RouteTemplateComponents = new();
+
+    private IRouteComponent[] RouteTemplateComponentArray = [];
+
     private bool IsAbsoluteRoute;
     private string CurrentMethod = "GET";
     protected virtual bool IsExact => false;
+
     public void Enter(StampedMap constants, IInteraction interaction)
     {
         if ((constants, RouteTemplateConst).IsRereadRequired(out string? routeWithMethodTemplate) &&
@@ -78,16 +86,22 @@ public class Route : IService
 
             this.IsAbsoluteRoute = justTheRoute.StartsWith('/');
             var routeTemplateParts = justTheRoute.Split('/', options: (StringSplitOptions)3);
-            RouteTemplateComponents.Clear();
-            foreach (var part in routeTemplateParts)
+
+            var replacementComponentArray = new IRouteComponent[routeTemplateParts.Length];
+
+            for (int index = 0; index < routeTemplateParts.Length; index++)
             {
+                string? part = routeTemplateParts[index];
                 if (NumericComponent.TryParse(part, out var foundNumber))
-                    RouteTemplateComponents.Add(foundNumber);
+                    replacementComponentArray[index] = foundNumber;
                 else if (TextualComponent.TryParse(part, out var foundText))
-                    RouteTemplateComponents.Add(foundText);
+                    replacementComponentArray[index] = foundText;
                 else if (FixedComponent.TryParse(part, out var foundFixed))
-                    RouteTemplateComponents.Add(foundFixed);
+                    replacementComponentArray[index] = foundFixed;
+                else
+                    throw new BasicException($"Strange route component at position {index}");
             }
+            RouteTemplateComponentArray = replacementComponentArray;
         }
 
         RouteEvaluationInteraction? evaluation = interaction as RouteEvaluationInteraction;
@@ -127,23 +141,27 @@ public class Route : IService
             OnElse?.Invoke(this, evaluation);
             return;
         }
-        
+
 
         var componentArray = evaluation.Components.ToArray();
 
-        SortedList<string, object> urlVariables = new();
+        SortedList<string, object> urlVariables = new(StringComparer.Ordinal);
         var currentPath = new StringBuilder(evaluation.CurrentPath);
         int currentPositionInUrlComponents = 0;
 
-        if (RouteTemplateComponents.Count > componentArray.Length || IsExact && RouteTemplateComponents.Count != componentArray.Length)
+        var tplComponents = RouteTemplateComponentArray;
+        
+        if (tplComponents.Length > componentArray.Length ||
+            IsExact && tplComponents.Length != componentArray.Length)
         {
             OnElse?.Invoke(this, evaluation);
             return;
         }
 
-        foreach (var component in RouteTemplateComponents)
+        foreach (var component in tplComponents)
         {
-            if (component.TryParseSegment(componentArray[currentPositionInUrlComponents], urlVariables, out string verbatim))
+            if (component.TryParseSegment(componentArray[currentPositionInUrlComponents], urlVariables,
+                    out string verbatim))
             {
                 currentPath.Append(verbatim).Append('/');
             }
@@ -152,6 +170,7 @@ public class Route : IService
                 OnElse?.Invoke(this, evaluation);
                 return;
             }
+
             currentPositionInUrlComponents++;
         }
 
@@ -163,5 +182,6 @@ public class Route : IService
             currentPath.ToString(),
             remainingUrlComponents));
     }
+
     public void HandleFatal(IInteraction source, Exception ex) => OnException?.Invoke(this, source);
 }
