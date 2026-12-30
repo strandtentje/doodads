@@ -62,6 +62,12 @@ public class ServiceBuilder : IInstanceWrapper, IEntryPoint
     [DebuggerHidden]
     public void Run(object sender, IInteraction interaction)
     {
-        CurrentService!.Run(sender, interaction);
+        if (CurrentService == null)
+            throw new ServiceBuilderEmptyException();
+        CurrentService.Run(sender, interaction);
     }
+}
+
+public class ServiceBuilderEmptyException : Exception
+{
 }

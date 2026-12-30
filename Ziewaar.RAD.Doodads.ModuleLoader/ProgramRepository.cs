@@ -61,7 +61,7 @@ public class ProgramRepository
     public IEntryPoint? GetEntryPointForFile(string filePath) =>
         GetForFile(filePath).GetPrimaryEntryPoint();
     public ProgramFileLoader[] GetKnownPrograms() => Programs.Values.ToArray();
-    public (string workingDirectory, string fileName) FindFileOf(IService service)
+    /* public (string workingDirectory, string fileName) FindFileOf(IService service)
     {
         foreach (var programFileLoader in Programs)
         {
@@ -78,5 +78,5 @@ public class ProgramRepository
             }
         }
         throw new ArgumentOutOfRangeException($"service {service.GetType().Name} was provided but never found");
-    }
+    }*/
 }

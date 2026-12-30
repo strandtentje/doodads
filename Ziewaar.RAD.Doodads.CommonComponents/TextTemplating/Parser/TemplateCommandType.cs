@@ -38,5 +38,14 @@ public enum TemplateCommandType
     UrlDataFilter = 
         0b10_0000_0000,
     
-    AllFilters = 0b11_1110_0000,
+    SnakeCaseFilter = 
+        0b100_0000_0000,
+    
+    LowerCaseFilter = 
+        0b1000_0000_0000,
+    
+    UpperCaseFilter = 
+        0b1_0000_0000_0000,
+    
+    AllFilters = 0b1_1111_1110_0000,
 }

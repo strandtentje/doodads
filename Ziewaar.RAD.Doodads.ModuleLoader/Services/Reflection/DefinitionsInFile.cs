@@ -15,7 +15,7 @@ public class DefinitionsInFile : IteratingService
         IInteraction repeater)
     {
         var definitions = ProgramRepository.Instance
-            .GetForFile(repeater.Register.ToString()).Definitions ?? [];
+            .GetForFile(repeater.Register.ToString()).GetAllDefinitions();
         foreach (ProgramDefinition programDefinition in definitions)
             yield return repeater.AppendRegister(programDefinition.Name)
                 .AppendMemory([

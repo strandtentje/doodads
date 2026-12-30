@@ -11,36 +11,20 @@ namespace Ziewaar.RAD.Doodads.ModuleLoader.Filesystem;
 public class ProgramFileLoader : IDisposable
 {
     public IInteraction? AutoStartOnReloadParams;
-    public List<ProgramDefinition>? Definitions;
     public readonly ResilientCursorTextEmitter Emitter;
+    private readonly ResourceWriteLocker<DefinitionsEnumerable> Locker = new(new DefinitionsEnumerable([], 0));
+
     public ProgramFileLoader(ResilientCursorTextEmitter emitter)
     {
         this.Emitter = emitter;
         emitter.CursorTextAvailable += Emitter_HandleNewCursorText;
     }
-    private static readonly Log DisposeFail = Log.Warn("Disposal of {definition} failed due to {exception}");
-    private void CleanDefinitions()
-    {
-        Definitions ??= new();
-        foreach (var definition in Definitions)
-        {
-            try
-            {
-                definition.Dispose();
-            }
-            catch (Exception ex)
-            {
-                Log.Post(DisposeFail, definition.Name, ex);
-            }
-        }
-        Definitions.Clear();
-        GC.Collect();
-    }
+
     private static readonly Log
         FoundDefinitions = Log.Tech("Found {definitions} in {file}");
+
     private void Emitter_HandleNewCursorText(object sender, CursorText text)
     {
-        CleanDefinitions();
         var seenTerminator = true;
 
         text = text.SkipWhitespace().TakeToken(TokenDescription.ShorthandPolicy, out var token);
@@ -54,9 +38,14 @@ public class ProgramFileLoader : IDisposable
                     ? snp
                     : ShorthandNamePolicy.Rejected);
 
+        var replacementDefs = new ProgramDefinition[16];
+        var replacementCount = 0;
+
         while (seenTerminator && ProgramDefinition.TryCreate(ref text, out ProgramDefinition newDefinition))
         {
-            Definitions!.Add(newDefinition);
+            replacementDefs[replacementCount++] = newDefinition;
+            if (replacementCount >= replacementDefs.Length)
+                Array.Resize(ref replacementDefs, replacementDefs.Length + 8);
             seenTerminator = false;
             Token terminator;
             do
@@ -66,16 +55,23 @@ public class ProgramFileLoader : IDisposable
             } while (terminator.IsValid);
         }
 
-        Log.Post(FoundDefinitions, 
-            string.Join(", ", 
-            Definitions.Select(x => string.IsNullOrWhiteSpace(x.Name) ? "(unnamed)" : x.Name).ToArray()), 
-            text.BareFile);
+        string[] names =
+        [
+            .. replacementDefs.Take(replacementCount)
+                .Select(x => string.IsNullOrWhiteSpace(x.Name) ? "(unnamed)" : x.Name)
+        ];
+
+        Log.Post(FoundDefinitions, string.Join(", ", names), text.BareFile);
+
+        Locker.SetReplacement(new DefinitionsEnumerable(replacementDefs, replacementCount));
 
         text = text.SkipWhile(char.IsWhiteSpace);
         if (text.Position != text.Text.Length)
             throw new SyntaxException(text, "parsing stopped unexpectedly");
     }
-    public void Dispose() => CleanDefinitions();
+
+    public void Dispose() => Locker.SetReplacement(new DefinitionsEnumerable([], 0));
+
     public void Reload()
     {
         Emitter.RequestLoad();
@@ -83,7 +79,7 @@ public class ProgramFileLoader : IDisposable
         if (AutoStartOnReloadParams != null)
             GetPrimaryEntryPoint().Run(this, AutoStartOnReloadParams);
     }
-    public void Save(int attempts = 0) => Emitter.RequestSave(Definitions ?? []);
+
     public IEntryPoint GetPrimaryEntryPoint()
     {
         if (TryFindEntryPoint(x => string.IsNullOrWhiteSpace(x.Name), out var entryPoint) is not int resultCount)
@@ -93,14 +89,25 @@ public class ProgramFileLoader : IDisposable
                 $"primary entry point was defined {resultCount} times, while it MUST be defined exactly once.");
         return entryPoint!;
     }
+
+    public IEnumerable<ProgramDefinition> GetAllDefinitions()
+    {
+        using var safeCollection = Locker.Use();
+        using var enumerator = safeCollection.Payload.GetEnumerator();
+        while (enumerator.MoveNext() && enumerator.Current is { } item) yield return item;
+    }
+
     public int? TryFindEntryPoint(Func<ProgramDefinition, bool> predicate, out IEntryPoint? entryPoint)
     {
-        var countedEntryPoints = Definitions?.Where(predicate).Count();
-        entryPoint = null;
-        if (countedEntryPoints != 1)
-            return countedEntryPoints;
-        entryPoint = Definitions?.SingleOrDefault(predicate)?.EntryPoint ??
-                     throw new StructureException("entry point declaration found but instance not assigned.");
-        return 1;
+        using var safeCollection = Locker.Use();
+
+        var matches = safeCollection.Payload.Where(predicate).ToArray();
+
+        entryPoint = matches.Length == 1
+            ? matches[0].EntryPoint ??
+              throw new StructureException("entry point declaration found but instance not assigned.")
+            : null;
+
+        return matches.Length;
     }
 }
