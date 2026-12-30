@@ -52,6 +52,11 @@ namespace Ziewaar.RAD.Doodads.CoreLibrary.Predefined
             if (value < min || value > max)
                 throw new BasicException(message);
         }
+        public static void ForConstraint(long value, long min, long max, string message)
+        {
+            if (value < min || value > max)
+                throw new BasicException(message);
+        }
 
         public static void ForDictContains<TValue>(IReadOnlyDictionary<string, TValue> dict, string name,
             string message, out TValue value)
@@ -84,6 +89,14 @@ namespace Ziewaar.RAD.Doodads.CoreLibrary.Predefined
         {
             if (!source.TryGetClosest(out T? candidate) || candidate == null)
                 throw new BasicException($"Expected {typeof(T).Name}");
+            output = candidate;
+        }
+
+        public static void ForInteraction<T>(IInteraction source, Func<T, bool> predicate, out T output)
+            where T : IInteraction
+        {
+            if (!source.TryGetClosest(out T? candidate, predicate) || candidate == null)
+                throw new BasicException($"Expected {typeof(T).Name} matching predicate");
             output = candidate;
         }
 

@@ -15,4 +15,8 @@
     <ProjectReference Include="..\Ziewaar.RAD.Doodads.ModuleLoader\Ziewaar.RAD.Doodads.ModuleLoader.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Services\MultipartMixedReplace\" />
+  </ItemGroup>
+
 </Project>

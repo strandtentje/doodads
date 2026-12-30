@@ -25,6 +25,11 @@ namespace Ziewaar.RAD.Doodads.RuntimeForDotnetCore
         private static void Main(string[] args)
         {
             AppName = "ziewaar-doodads";
+
+            Log.IsTechHardMuted = !args.Contains("pt");
+            
+            args = args.Where(x => x != "pt").ToArray();
+            
             Log.Start();
 
             FrameworkTypeAdaptorRepository.Instance.Register(DateOnlyAdaptor.Instance)

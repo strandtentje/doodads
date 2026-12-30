@@ -8,11 +8,14 @@
 
     <ItemGroup>
       <ProjectReference Include="..\libmpv2netstd\LibMpvWrapperStandard2\LibMpvWrapperStandard2.csproj" />
+      <ProjectReference Include="..\Ziewaar.RAD.Doodads.BigBuffer\Ziewaar.RAD.Doodads.BigBuffer.csproj" />
+      <ProjectReference Include="..\Ziewaar.RAD.Doodads.CommonComponents\Ziewaar.RAD.Doodads.CommonComponents.csproj" />
       <ProjectReference Include="..\Ziewaar.RAD.Doodads.CoreLibrary\Ziewaar.RAD.Doodads.CoreLibrary.csproj" />
     </ItemGroup>
 
     <ItemGroup>
       <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="15.0.0" />
+      <PackageReference Include="Microsoft.Playwright" Version="1.66.1" />
       <PackageReference Include="TagLibSharp" Version="2.3.0" />
     </ItemGroup>
 

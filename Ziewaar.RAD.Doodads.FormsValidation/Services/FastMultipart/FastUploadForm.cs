@@ -139,11 +139,6 @@ public class FastUploadForm : BasicService, IPlaceholderResolver, IProgressGraph
                     }
                 }
 
-                var urlParts = NamedPartsFromMemory(constants, ActionConstant, interaction).ToArray();
-                if (urlParts.Length == 0 || urlParts.Sum(x => x.Length) == 0)
-                    throw new BasicException("absolute action url required");
-                this.ActionUrl = string.Concat(urlParts);
-
                 var extensionsAndMimes = NamedParts(constants, AcceptConstant).ToArray();
                 if (extensionsAndMimes.Length == 0)
                     throw new BasicException("missing acceptable extensions and/or mime types in accept");
@@ -154,6 +149,11 @@ public class FastUploadForm : BasicService, IPlaceholderResolver, IProgressGraph
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
             }
         }
+        
+        var urlParts = NamedPartsFromMemory(constants, ActionConstant, interaction).ToArray();
+        if (urlParts.Length == 0 || urlParts.Sum(x => x.Length) == 0)
+            throw new BasicException("absolute action url required");
+        this.ActionUrl = string.Concat(urlParts);
 
         IEnumerable<string> receivedFiles = Enumerable.Empty<string>();
         var routingResult =

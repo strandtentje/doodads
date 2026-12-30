@@ -27,6 +27,20 @@ namespace Ziewaar.RAD.Doodads.CoreLibrary.Predefined
             }
         }
 
+        public bool BoolConst(StampedMap constants, string name, bool dflt = false)
+        {
+            if (!constants.NamedItems.TryGetValue(name, out var vluObj))
+                return dflt;
+            try
+            {
+                return Convert.ToBoolean(vluObj);
+            }
+            catch (Exception)
+            {
+                return dflt;
+            }
+        }
+
         public static bool IsntJustAnObject(object obj) => !obj.GetType().IsAssignableFrom(typeof(object));
 
         protected string? Primary(StampedMap constants) =>
